@@ -13,5 +13,12 @@
   },
   "devDependencies": {
     "renovate": "44.264.1"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2",
+    "re2": {
+      "node-gyp": "https://codeload.github.com/nodejs/node-gyp/tar.gz/2fa51a3c4de3353195ff9f3bf37965365314110b"
+    },
+    "tar": "8.1.0"
   }
 }
