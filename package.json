@@ -15,7 +15,7 @@
     "renovate": "45.14.1"
   },
   "overrides": {
-    "cross-spawn": "^7.1.2",
+    "cross-spawn": "^8.0.0",
     "gcp-metadata@8": {
       "gaxios": "8.3.3"
     },
