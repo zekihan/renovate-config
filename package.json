@@ -17,7 +17,7 @@
   "overrides": {
     "cross-spawn": "^8.0.0",
     "gcp-metadata@8": {
-      "gaxios": "8.3.3"
+      "gaxios": "8.4.0"
     },
     "re2": {
       "node-gyp": "https://codeload.github.com/nodejs/node-gyp/tar.gz/2fa51a3c4de3353195ff9f3bf37965365314110b"
