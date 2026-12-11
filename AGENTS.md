@@ -10,7 +10,7 @@ This is a JSON/JSON5 config repo. Use Node.js 26 (`package.json` `engines` is `^
 
 ## File roles
 
-- `default.json` — the main composed preset. Extends `config:recommended`, `:dependencyDashboard`, `:disableRateLimiting`, `:enablePreCommit`, and every other preset in this repo. Also sets the shared schedule, dashboard, `dependency/renovate` label, reviewer, and vulnerability-alert exception. Loaded when the preset name is omitted.
+- `default.json` — the main composed preset. Extends `config:recommended`, `:dependencyDashboard`, `:disableRateLimiting`, `:enablePreCommit`, and every other preset in this repo. Also sets the dashboard, `dependency/renovate` label, reviewer, and vulnerability-alert exception. Loaded when the preset name is omitted.
 - `renovate.json` — config for this repo itself; extends the default preset via `github>Zekihan/renovate-config`.
 - `automerge-docker-digest.json` — branch-automerge for Docker `digest` updates (`ignoreTests: true`). Grouped digests use branch topic `{{{groupSlug}}}-docker-digest`.
 - `automerge-github-actions.json` — branch-automerge for GitHub Actions `action` and `workflow` minor/patch/digest updates (`ignoreTests: true`). It does not match service images or `uses` inputs. It is extended after `automerge-patch`, so those refs keep branch automerge.

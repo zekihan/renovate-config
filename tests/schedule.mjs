@@ -10,18 +10,17 @@ await init();
 const { isScheduledNow } = await import(pathToFileURL(join(packageRoot, 'dist/workers/repository/update/branch/schedule.js')).href);
 const config = JSON.parse(readFileSync('default.json', 'utf8'));
 assert.equal(config.timezone, 'Europe/Istanbul');
-assert.equal(config.updateNotScheduled, false);
+assert.equal(config.schedule, undefined);
+assert.equal(config.updateNotScheduled, undefined);
 assert.equal(config.recreateWhen, 'auto');
 const originalNow = Date.now;
 try {
   for (const [now, expected] of [
-    ['2026-10-18T21:00:00Z', false], // Monday opening no longer allowed
-    ['2026-10-22T00:00:00Z', false], // Thursday no longer allowed
-    ['2026-10-22T20:59:00Z', false],
-    ['2026-10-22T21:00:00Z', true],  // Friday 00:00 Istanbul
-    ['2026-10-23T02:59:00Z', true],
-    ['2026-10-23T03:00:00Z', false], // Friday 06:00 Istanbul
-    ['2026-10-24T00:00:00Z', false],
+    ['2026-10-18T21:00:00Z', true], // Monday
+    ['2026-10-22T00:00:00Z', true], // Thursday
+    ['2026-10-22T21:00:00Z', true], // Friday 00:00 Istanbul
+    ['2026-10-23T03:00:00Z', true], // Friday 06:00 Istanbul
+    ['2026-10-24T00:00:00Z', true], // Saturday
   ]) {
     Date.now = () => Date.parse(now);
     assert.equal(isScheduledNow(config), expected, now);
