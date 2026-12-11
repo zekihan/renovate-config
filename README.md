@@ -15,7 +15,7 @@ That loads `default.json`. A named preset is `github>zekihan/renovate-config:<na
 
 ## Presets
 
-- `default` — dashboard titled "Renovate Dashboard" (label `dependency/renovate`, not autoclose), label `dependency/renovate` on pull requests, reviewer `zekihan`, commit body table, `rebaseWhen: conflicted`, `platformCommit: enabled`, `configMigration: true`, and the schedule below.
+- `default` — dashboard titled "Renovate Dashboard" (label `dependency/renovate`, not autoclose), label `dependency/renovate` on pull requests, reviewer `zekihan`, commit body table, `rebaseWhen: conflicted`, `platformCommit: enabled`, `configMigration: true`, and the update cadence below.
 - `automerge-docker-digest` — branch-automerge Docker `digest` updates and ignore tests. A grouped digest uses branch topic `{{{groupSlug}}}-docker-digest`.
 - `automerge-patch` — PR-automerge `minor` and `patch` updates whose current version does not match `/^v?0/`. Tests are not ignored.
 - `automerge-github-actions` — branch-automerge `minor`, `patch`, and `digest` updates for GitHub Actions `action` and `workflow` references, and ignore tests. Service images and `uses` inputs are outside this rule.
@@ -28,13 +28,11 @@ That loads `default.json`. A named preset is `github>zekihan/renovate-config:<na
 
 ## Shared update cadence
 
-The default preset allows routine branch creation and updates every Friday
-00:00–06:00 Europe/Istanbul (`* 0-5 * * 5`). `updateNotScheduled: false` prevents updates to
-existing branches outside that window; `recreateWhen: auto` avoids unconditional
-recreation of closed updates. The Renovate service must run within a window.
-Repositories can explicitly override these settings.
+The default preset sets no schedule, so Renovate creates and updates branches
+whenever it runs. `recreateWhen: auto` avoids unconditional recreation of closed
+updates. Repositories can explicitly override these settings.
 
-GitHub vulnerability-alert fixes bypass the schedule and release-age delay, but
+GitHub vulnerability-alert fixes bypass any repository schedule and the release-age delay, but
 use tested, reviewed PRs (`schedule: []`, `updateNotScheduled: true`,
 `minimumReleaseAge: null`, `automerge: false`, `ignoreTests: false`). This is not
 container vulnerability scanning. Existing automerge eligibility otherwise remains unchanged.
