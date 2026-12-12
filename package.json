@@ -12,7 +12,7 @@
     "re2": true
   },
   "devDependencies": {
-    "renovate": "45.30.3"
+    "renovate": "45.30.6"
   },
   "overrides": {
     "cross-spawn": "^8.0.0",
