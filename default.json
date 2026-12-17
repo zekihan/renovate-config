@@ -37,6 +37,7 @@
   "recreateWhen": "auto",
   "platformCommit": "enabled",
   "configMigration": true,
+  "osvVulnerabilityAlerts": true,
   "vulnerabilityAlerts": {
     "enabled": true,
     "schedule": [],
