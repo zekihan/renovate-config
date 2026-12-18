@@ -32,7 +32,9 @@ The default preset sets no schedule, so Renovate creates and updates branches
 whenever it runs. `recreateWhen: auto` avoids unconditional recreation of closed
 updates. Repositories can explicitly override these settings.
 
-GitHub vulnerability-alert fixes bypass any repository schedule and the release-age delay, but
+Vulnerability alerts come from [osv.dev](https://osv.dev) (`osvVulnerabilityAlerts: true`, an
+experimental Renovate option; osv.dev includes the GitHub Advisory Database), so GitHub
+vulnerability (Dependabot) alerts do not need to be enabled. Their fixes bypass any repository schedule and the release-age delay, but
 use tested, reviewed PRs (`schedule: []`, `updateNotScheduled: true`,
 `minimumReleaseAge: null`, `automerge: false`, `ignoreTests: false`). This is not
 container vulnerability scanning. Existing automerge eligibility otherwise remains unchanged.
@@ -40,5 +42,5 @@ container vulnerability scanning. Existing automerge eligibility otherwise remai
 Use Node.js 26 (`engines` is `^26.0.0`), then run `npm ci && npm run validate && npm test`.
 `npm run validate` strictly validates every preset and this repository's Renovate
 config. `npm test` runs the schedule, custom-manager, automerge, commit-message, Go,
-Helm, and PR-label regression tests with the Renovate version pinned in `package.json`
+Helm, OSV, and PR-label regression tests with the Renovate version pinned in `package.json`
 and `package-lock.json`.
