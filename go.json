@@ -14,6 +14,21 @@
       ],
       "enabled": true,
       "rangeStrategy": "bump"
+    },
+    {
+      "description": "Keep controller-runtime in the Kubernetes group; each controller-runtime minor needs the matching k8s.io minor",
+      "matchDatasources": [
+        "go"
+      ],
+      "matchPackageNames": [
+        "sigs.k8s.io/controller-runtime"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor",
+        "patch"
+      ],
+      "groupName": "kubernetes monorepo"
     }
   ]
 }
