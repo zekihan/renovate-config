@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { existsSync, mkdtempSync, readFileSync, realpathSync } from 'node:fs';
+import { existsSync, mkdtempDisposableSync, readFileSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, dirname, join } from 'node:path';
 import { test } from 'node:test';
@@ -41,6 +41,14 @@ presetSources.github.load = async () => ({
 });
 const { config: presetConfig } = await resolveConfigPresets({ extends: ['github>zekihan/renovate-config'] });
 const config = mergeChildConfig(getConfig(), presetConfig);
+
+test('the repository loads the shared rules and custom managers exactly once', async () => {
+  const { config: repository } = await resolveConfigPresets(JSON.parse(readFileSync('renovate.json', 'utf8')));
+  for (const key of ['packageRules', 'customManagers']) {
+    assert.equal(repository[key].length, presetConfig[key].length, key);
+    assert.deepEqual(repository[key], presetConfig[key], key);
+  }
+});
 
 test('grouped Docker digest updates cannot bypass tests for a tag patch', async () => {
   const packageFile = 'Dockerfile';
@@ -147,7 +155,8 @@ test('the default preset preserves GitHub Actions branch automerge', async () =>
 });
 
 test('only action and reusable workflow refs get GitHub Actions branch automerge', async t => {
-  GlobalConfig.set({ localDir: mkdtempSync(join(tmpdir(), 'renovate-workflow-')) });
+  using fixture = mkdtempDisposableSync(join(tmpdir(), 'renovate-workflow-'));
+  GlobalConfig.set({ localDir: fixture.path });
   t.after(() => GlobalConfig.reset());
   const packageFile = '.github/workflows/fixture.yml';
   const { deps } = await extractWorkflow(`jobs:
@@ -190,4 +199,37 @@ test('only action and reusable workflow refs get GitHub Actions branch automerge
       });
     });
   }
+
+  await t.test('a workflow group keeps service and input patches on a tested PR', async () => {
+    const patches = [
+      ['action', 'v4.0.1'],
+      ['workflow', 'v1.2.4'],
+      ['service', '1.2.4'],
+      ['uses-with', '20.11.1'],
+    ].map(([depType, newVersion]) => {
+      const dep = deps.find(item => item.depType === depType);
+      assert.ok(dep);
+      const update = { updateType: 'patch', newValue: newVersion, newVersion };
+      if (dep.currentDigest) update.newDigest = `sha256:${'b'.repeat(64)}`;
+      return { ...dep, packageName: dep.packageName ?? dep.depName, currentVersion: dep.currentValue, updates: [update] };
+    });
+    const groupedConfig = mergeChildConfig(config, {
+      errors: [],
+      warnings: [],
+      packageRules: [{ matchManagers: ['github-actions'], groupName: 'CI tooling' }],
+    });
+    const { branches } = await branchifyUpgrades(groupedConfig, {
+      'github-actions': [{ packageFile, deps: patches }],
+    });
+
+    const policies = Object.fromEntries(branches.flatMap(branch => branch.upgrades.map(({ depType }) =>
+      [depType, [branch.automerge, branch.automergeType, branch.ignoreTests]])));
+    assert.deepEqual(policies, {
+      action: [true, 'branch', true],
+      workflow: [true, 'branch', true],
+      service: [true, 'pr', false],
+      'uses-with': [true, 'pr', false],
+    });
+    assert.equal(branches.length, 2);
+  });
 });

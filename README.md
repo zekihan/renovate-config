@@ -18,7 +18,7 @@ That loads `default.json`. A named preset is `github>zekihan/renovate-config:<na
 - `default` — dashboard titled "Renovate Dashboard" (label `dependency/renovate`, not autoclose), label `dependency/renovate` on pull requests, reviewer `zekihan`, commit body table, `rebaseWhen: conflicted`, `platformCommit: enabled`, `configMigration: true`, and the update cadence below.
 - `automerge-docker-digest` — branch-automerge Docker `digest` updates and ignore tests. A grouped digest uses branch topic `{{{groupSlug}}}-docker-digest`.
 - `automerge-patch` — PR-automerge `minor` and `patch` updates whose current version does not match `/^v?0/`. Tests are not ignored.
-- `automerge-github-actions` — branch-automerge `minor`, `patch`, and `digest` updates for GitHub Actions `action` and `workflow` references, and ignore tests. Service images and `uses` inputs are outside this rule.
+- `automerge-github-actions` — branch-automerge `minor`, `patch`, and `digest` updates for GitHub Actions `action` and `workflow` references, and ignore tests. Grouped references use branch topic `{{{groupSlug}}}-action-refs` so service images and `uses` inputs keep their own merge rules.
 - `commit-message` — topic `{{depName}}`, extra `to {{newVersion}}`, empty suffix. Helm topics are `chart {{depName}}` and Docker topics are `image {{depName}}`. A digest pin uses extra `to {{newDigestShort}}`.
 - `pr-labels` — adds `type/major`, `type/minor`, `type/patch`, or `type/digest`, plus `renovate/helm`, `renovate/container`, `renovate/ansible` (`galaxy` and `galaxy-collection`), `renovate/terraform`, `renovate/github-release` (`github-releases` and `github-tags`), and `renovate/github-action` (the `github-actions` manager).
 - `semantic-commits` — enables semantic commits. Major is `feat` with a breaking `!` prefix, minor is `feat`, patch is `fix`, and digest is `chore`. Scopes are `container` (docker), `helm`, `terraform` (`terraform-provider`), and `ansible` (`galaxy` and `galaxy-collection`). GitHub Actions updates set type `ci` and scope `github-action`, which overrides the update-type commit type.
@@ -39,8 +39,13 @@ use tested, reviewed PRs (`schedule: []`, `updateNotScheduled: true`,
 `minimumReleaseAge: null`, `automerge: false`, `ignoreTests: false`). This is not
 container vulnerability scanning. Existing automerge eligibility otherwise remains unchanged.
 
-Use Node.js 26 (`engines` is `^26.0.0`), then run `npm ci && npm run validate && npm test`.
+Use Node.js 26.13.1 or a newer 26.x release for the pinned Renovate dependency,
+then run `npm ci && npm run validate && npm test`.
 `npm run validate` strictly validates every preset and this repository's Renovate
 config. `npm test` runs the schedule, custom-manager, automerge, commit-message, Go,
-Helm, OSV, and PR-label regression tests with the Renovate version pinned in `package.json`
-and `package-lock.json`.
+Helm, OSV, PR-label, and validation-tool regression tests.
+
+The `glob` and `minimatch` versions live in `devDependencies` so Renovate can track
+them. The scoped npm overrides reference those pins because Renovate skips
+version-qualified override keys. Once the upstream consumers require patched
+versions, remove the corresponding override, pin, and version assertion together.

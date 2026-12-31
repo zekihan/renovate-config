@@ -16,6 +16,9 @@
 				"patch",
 				"digest"
 			],
+			"group": {
+				"branchTopic": "{{{groupSlug}}}-action-refs"
+			},
 			"ignoreTests": true
 		}
 	]

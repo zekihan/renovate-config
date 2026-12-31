@@ -24,14 +24,15 @@ const failures = [];
 for (const placement of ['inline', 'newline']) {
   for (const quote of ['', '"', "'"]) {
     for (const eol of ['\n', '\r\n']) {
-      for (const finalEol of ['', eol]) {
+      for (const ending of ['', eol, `  ${eol}`, '\t']) {
         const value = `${quote}v1.2.3${quote}`;
         const annotation = '# renovate: depName=example/tool datasource=github-tags versioning=semver extractVersion=^v(?<version>.*)$';
         const content = (placement === 'inline'
           ? `  version: ${value} ${annotation}`
-          : `  ${annotation}${eol}  version: ${value}`) + finalEol;
-        const label = JSON.stringify({ placement, quote, eol, finalEol });
+          : `  ${annotation}${eol}  version: ${value}`) + ending;
+        const label = JSON.stringify({ placement, quote, eol, ending });
         try {
+          assert.equal(YAML.parse(content).version, 'v1.2.3', label);
           const deps = extractPackageFile(content, 'fixture.yaml', annotations)?.deps;
           assert.equal(deps?.length, 1, label);
           assert.equal(deps[0].currentValue, 'v1.2.3', label);
@@ -172,6 +173,21 @@ try {
     autoReplaceGlobalMatch: true,
   }, commented, false);
   assert.equal(updatedCommented, commented.replace('version: v1.2.3 #', 'version: v1.2.4 #'));
+
+  const asset = 'https://github.com/example/one/releases/download/v1.2.3/linux,amd64-v1.2.3.tar.gz';
+  const neighbor = 'https://github.com/example/two/releases/download/v1.2.3/two.tar.gz';
+  const list = `urls: ["${asset}","${neighbor}"]\n`;
+  const [release] = extractPackageFile(list, 'fixture.yaml', urls).deps;
+  const updatedList = await doAutoReplace({
+    ...urls,
+    ...release,
+    manager: 'regex',
+    packageFile: 'fixture.yaml',
+    depIndex: 0,
+    newValue: 'v1.2.4',
+    autoReplaceGlobalMatch: true,
+  }, list, false);
+  assert.deepEqual(YAML.parse(updatedList).urls, [asset.replaceAll('v1.2.3', 'v1.2.4'), neighbor]);
 } finally {
   GlobalConfig.reset();
   await rm(localDir, { recursive: true, force: true });
@@ -211,7 +227,7 @@ for (const host of ['release', 'raw']) {
     : `https://raw.githubusercontent.com/example/${name}/${version}/config.yaml`;
   const first = makeUrl('one', 'v1.2.3');
   const second = makeUrl('two', 'v1.2.3');
-  for (const quote of ['"', "'"]) {
+  for (const quote of ['', '"', "'"]) {
     for (const separator of [',', ', ']) {
       const content = `urls: [${quote}${first}${quote}${separator}${quote}${second}${quote}]\n`;
       const label = JSON.stringify({ host, quote, separator });
@@ -222,29 +238,45 @@ for (const host of ['release', 'raw']) {
           ['example/one', 'v1.2.3'],
           ['example/two', 'v1.2.3'],
         ], label);
-        // Keep the complete asset path in the replacement, but neither quotes
-        // nor adjacent dependencies: versioned asset filenames must update too.
+        // Keep versioned asset filenames in the replacement without list delimiters.
         assert.deepEqual(deps.map(d => d.replaceString), [first, second], label);
       } catch (error) {
         failures.push(`${label}: ${error.message}`);
       }
     }
   }
+  const unversioned = host === 'release'
+    ? 'https://github.com/example/one'
+    : 'https://raw.githubusercontent.com/example/one/main/config.yaml';
+  const mixed = `urls: ["${unversioned}","${second}"]\n`;
+  assert.deepEqual(YAML.parse(mixed).urls, [unversioned, second]);
+  const deps = extractPackageFile(mixed, 'fixture.yaml', urls)?.deps;
+  assert.deepEqual(deps?.map(d => [d.depName, d.currentValue, d.replaceString]), [
+    ['example/two', 'v1.2.3', second],
+  ]);
 }
+assert.equal(extractPackageFile(
+  'url: https://raw.githubusercontent.com/example/tool/main/v1.2.3/config.yaml\n', 'fixture.yaml', urls,
+), null);
 // Go commands in workflows and Makefiles must expose separately pinned tools.
 for (const content of [
   'run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...\n',
+  'run: "go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./..."\n',
+  "run: 'go install honnef.co/go/tools/cmd/staticcheck@v0.6.1'\n",
   '\tgo install honnef.co/go/tools/cmd/staticcheck@v0.6.1\n',
+  '\t@go install honnef.co/go/tools/cmd/staticcheck@v0.6.1\n',
   'go run example.com/tool@v1.2.3-rc.1 && go install example.org/other@v2.0.0+incompatible\n',
 ]) {
-  const deps = extractPackageFile(content, 'fixture.yaml', goTools)?.deps;
+  const packageFile = content.startsWith('\t') ? 'Makefile' : 'fixture.yaml';
+  const deps = extractPackageFile(content, packageFile, goTools)?.deps;
   const expected = content.includes('govulncheck')
     ? [['golang.org/x/vuln/cmd/govulncheck', 'v1.9.0', 'go']]
     : content.includes('staticcheck')
       ? [['honnef.co/go/tools/cmd/staticcheck', 'v0.6.1', 'go']]
       : [['example.com/tool', 'v1.2.3-rc.1', 'go'], ['example.org/other', 'v2.0.0+incompatible', 'go']];
-  assert.deepEqual(deps?.map(d => [d.depName, d.currentValue, d.datasource]), expected);
+  assert.deepEqual(deps?.map(d => [d.depName, d.currentValue, d.datasource]), expected, content);
 }
 assert.equal(extractPackageFile('go run example.com/tool@latest\n', 'Makefile', goTools), null);
+assert.equal(extractPackageFile('run: cargo run example.com/tool@v1.2.3\n', 'fixture.yaml', goTools), null);
 assert.deepEqual(failures, []);
 console.log('Custom manager extraction tests passed');

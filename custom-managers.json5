@@ -11,7 +11,7 @@
 				// Inline
 				"\\S+:[ \\t]+[\"']?(?<currentValue>[^\"'\\s]+)[\"']?[ \\t]+# ?renovate: depName=(?<depName>\\S+)([ \\t]+datasource=(?<datasource>\\S+))?([ \\t]+versioning=(?<versioning>\\S+))?([ \\t]+extractVersion=(?<extractVersion>\\S+))?",
 				// Newline
-				"(?m:^[ \\t]*?# ?renovate: depName=(?<depName>\\S+)([ \\t]+datasource=(?<datasource>\\S+))?([ \\t]+versioning=(?<versioning>\\S+))?([ \\t]+extractVersion=(?<extractVersion>\\S+))?[ \\t]*\\r?\\n[ \\t]*?(?:- +)?\\S+:[ \\t]+[\"']?(?<currentValue>[^\"'\\s]+)[\"']?(?:\\r?$|[ \\t]+#(?<inlineAnnotation> ?renovate: depName=\\S+)?))",
+				"(?m:^[ \\t]*?# ?renovate: depName=(?<depName>\\S+)([ \\t]+datasource=(?<datasource>\\S+))?([ \\t]+versioning=(?<versioning>\\S+))?([ \\t]+extractVersion=(?<extractVersion>\\S+))?[ \\t]*\\r?\\n[ \\t]*?(?:- +)?\\S+:[ \\t]+[\"']?(?<currentValue>[^\"'\\s]+)[\"']?(?:[ \\t]*\\r?$|[ \\t]+#(?<inlineAnnotation> ?renovate: depName=\\S+)?))",
 			],
 			// Prefer the inline directive when both forms annotate the same value.
 			depNameTemplate: "{{#unless inlineAnnotation}}{{{depName}}}{{/unless}}",
@@ -25,12 +25,13 @@
 			managerFilePatterns: [
 				"/\\.ya?ml(\\.j2)?$/"
 			],
+			matchStringsStrategy: "recursive",
 			matchStrings: [
-				// https://github.com/rancher/system-upgrade-controller/releases/download/v0.13.2/crd.yaml
-				"https:\\/\\/github.com\\/(?<depName>\\S+?\\/\\S+?)\\/releases\\/download\\/(?<currentValue>(v|\\d)\\S+?)\\/[^\\s\"']+",
-				// https://raw.githubusercontent.com/external-secrets/external-secrets/v0.9.11/docs/snippets/dashboard.json
-				"https:\\/\\/raw.githubusercontent.com\\/(?<depName>\\S+?\\/\\S+?)\\/(?<currentValue>(v|\\d)\\S+?)\\/[^\\s\"']+",
+				// Commas delimit plain YAML list items but can be part of a quoted asset name.
+				"[\"']https://[^\\s\"']+[\"']|https://[^\\s\"',\\]}]+",
+				"https://(?:github\\.com/(?<releaseRepo>[\\w.-]+/[\\w.-]+)/releases/download|raw\\.githubusercontent\\.com/(?<rawRepo>[\\w.-]+/[\\w.-]+))/(?<currentValue>v?\\d[0-9A-Za-z.+-]*)/[^\\s\"']+",
 			],
+			depNameTemplate: "{{{releaseRepo}}}{{{rawRepo}}}",
 			datasourceTemplate: "github-releases",
 			versioningTemplate: "semver",
 			extractVersionTemplate: "^(?<version>.*)$",
@@ -43,7 +44,7 @@
 				"/\\.ya?ml(\\.j2)?$/"
 			],
 			matchStrings: [
-				"(?:^|[\\s;&|])go[ \t]+(?:run|install)[ \t]+(?<depName>[a-zA-Z0-9][a-zA-Z0-9._~+/-]*\\.[a-zA-Z0-9._~+/-]+)@(?<currentValue>v[0-9][a-zA-Z0-9.+-]*)"
+				"(?:^|[\\s;&|])[\"'@]?go[ \t]+(?:run|install)[ \t]+(?<depName>[a-zA-Z0-9][a-zA-Z0-9._~+/-]*\\.[a-zA-Z0-9._~+/-]+)@(?<currentValue>v[0-9][a-zA-Z0-9.+-]*)"
 			],
 			datasourceTemplate: "go",
 		},
