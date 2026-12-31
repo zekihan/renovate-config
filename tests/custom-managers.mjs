@@ -24,14 +24,15 @@ const failures = [];
 for (const placement of ['inline', 'newline']) {
   for (const quote of ['', '"', "'"]) {
     for (const eol of ['\n', '\r\n']) {
-      for (const finalEol of ['', eol]) {
+      for (const ending of ['', eol, `  ${eol}`, '\t']) {
         const value = `${quote}v1.2.3${quote}`;
         const annotation = '# renovate: depName=example/tool datasource=github-tags versioning=semver extractVersion=^v(?<version>.*)$';
         const content = (placement === 'inline'
           ? `  version: ${value} ${annotation}`
-          : `  ${annotation}${eol}  version: ${value}`) + finalEol;
-        const label = JSON.stringify({ placement, quote, eol, finalEol });
+          : `  ${annotation}${eol}  version: ${value}`) + ending;
+        const label = JSON.stringify({ placement, quote, eol, ending });
         try {
+          assert.equal(YAML.parse(content).version, 'v1.2.3', label);
           const deps = extractPackageFile(content, 'fixture.yaml', annotations)?.deps;
           assert.equal(deps?.length, 1, label);
           assert.equal(deps[0].currentValue, 'v1.2.3', label);
