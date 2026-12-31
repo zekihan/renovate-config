@@ -39,8 +39,13 @@ use tested, reviewed PRs (`schedule: []`, `updateNotScheduled: true`,
 `minimumReleaseAge: null`, `automerge: false`, `ignoreTests: false`). This is not
 container vulnerability scanning. Existing automerge eligibility otherwise remains unchanged.
 
-Use Node.js 26 (`engines` is `^26.0.0`), then run `npm ci && npm run validate && npm test`.
+Use Node.js 26.13.1 or a newer 26.x release for the pinned Renovate dependency,
+then run `npm ci && npm run validate && npm test`.
 `npm run validate` strictly validates every preset and this repository's Renovate
 config. `npm test` runs the schedule, custom-manager, automerge, commit-message, Go,
-Helm, OSV, and PR-label regression tests with the Renovate version pinned in `package.json`
-and `package-lock.json`.
+Helm, OSV, PR-label, and validation-tool regression tests.
+
+The `glob` and `minimatch` versions live in `devDependencies` so Renovate can track
+them. The scoped npm overrides reference those pins because Renovate skips
+version-qualified override keys. Once the upstream consumers require patched
+versions, remove the corresponding override, pin, and version assertion together.
