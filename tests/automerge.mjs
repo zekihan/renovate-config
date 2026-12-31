@@ -42,6 +42,14 @@ presetSources.github.load = async () => ({
 const { config: presetConfig } = await resolveConfigPresets({ extends: ['github>zekihan/renovate-config'] });
 const config = mergeChildConfig(getConfig(), presetConfig);
 
+test('the repository loads the shared rules and custom managers exactly once', async () => {
+  const { config: repository } = await resolveConfigPresets(JSON.parse(readFileSync('renovate.json', 'utf8')));
+  for (const key of ['packageRules', 'customManagers']) {
+    assert.equal(repository[key].length, presetConfig[key].length, key);
+    assert.deepEqual(repository[key], presetConfig[key], key);
+  }
+});
+
 test('grouped Docker digest updates cannot bypass tests for a tag patch', async () => {
   const packageFile = 'Dockerfile';
   const currentDigest = `sha256:${'a'.repeat(64)}`;
