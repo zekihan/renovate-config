@@ -211,7 +211,7 @@ for (const host of ['release', 'raw']) {
     : `https://raw.githubusercontent.com/example/${name}/${version}/config.yaml`;
   const first = makeUrl('one', 'v1.2.3');
   const second = makeUrl('two', 'v1.2.3');
-  for (const quote of ['"', "'"]) {
+  for (const quote of ['', '"', "'"]) {
     for (const separator of [',', ', ']) {
       const content = `urls: [${quote}${first}${quote}${separator}${quote}${second}${quote}]\n`;
       const label = JSON.stringify({ host, quote, separator });
@@ -222,15 +222,26 @@ for (const host of ['release', 'raw']) {
           ['example/one', 'v1.2.3'],
           ['example/two', 'v1.2.3'],
         ], label);
-        // Keep the complete asset path in the replacement, but neither quotes
-        // nor adjacent dependencies: versioned asset filenames must update too.
+        // Keep versioned asset filenames in the replacement without list delimiters.
         assert.deepEqual(deps.map(d => d.replaceString), [first, second], label);
       } catch (error) {
         failures.push(`${label}: ${error.message}`);
       }
     }
   }
+  const unversioned = host === 'release'
+    ? 'https://github.com/example/one'
+    : 'https://raw.githubusercontent.com/example/one/main/config.yaml';
+  const mixed = `urls: ["${unversioned}","${second}"]\n`;
+  assert.deepEqual(YAML.parse(mixed).urls, [unversioned, second]);
+  const deps = extractPackageFile(mixed, 'fixture.yaml', urls)?.deps;
+  assert.deepEqual(deps?.map(d => [d.depName, d.currentValue, d.replaceString]), [
+    ['example/two', 'v1.2.3', second],
+  ]);
 }
+assert.equal(extractPackageFile(
+  'url: https://raw.githubusercontent.com/example/tool/main/v1.2.3/config.yaml\n', 'fixture.yaml', urls,
+), null);
 // Go commands in workflows and Makefiles must expose separately pinned tools.
 for (const content of [
   'run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...\n',
