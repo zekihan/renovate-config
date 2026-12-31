@@ -25,12 +25,13 @@
 			managerFilePatterns: [
 				"/\\.ya?ml(\\.j2)?$/"
 			],
+			matchStringsStrategy: "recursive",
 			matchStrings: [
-				// https://github.com/rancher/system-upgrade-controller/releases/download/v0.13.2/crd.yaml
-				"https:\\/\\/github\\.com\\/(?<depName>[\\w.-]+\\/[\\w.-]+)\\/releases\\/download\\/(?<currentValue>v?\\d[0-9A-Za-z.+-]*)\\/[^\\s\"',\\]}]+",
-				// https://raw.githubusercontent.com/external-secrets/external-secrets/v0.9.11/docs/snippets/dashboard.json
-				"https:\\/\\/raw\\.githubusercontent\\.com\\/(?<depName>[\\w.-]+\\/[\\w.-]+)\\/(?<currentValue>v?\\d[0-9A-Za-z.+-]*)\\/[^\\s\"',\\]}]+",
+				// Commas delimit plain YAML list items but can be part of a quoted asset name.
+				"[\"']https://[^\\s\"']+[\"']|https://[^\\s\"',\\]}]+",
+				"https://(?:github\\.com/(?<releaseRepo>[\\w.-]+/[\\w.-]+)/releases/download|raw\\.githubusercontent\\.com/(?<rawRepo>[\\w.-]+/[\\w.-]+))/(?<currentValue>v?\\d[0-9A-Za-z.+-]*)/[^\\s\"']+",
 			],
+			depNameTemplate: "{{{releaseRepo}}}{{{rawRepo}}}",
 			datasourceTemplate: "github-releases",
 			versioningTemplate: "semver",
 			extractVersionTemplate: "^(?<version>.*)$",

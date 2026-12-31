@@ -173,6 +173,21 @@ try {
     autoReplaceGlobalMatch: true,
   }, commented, false);
   assert.equal(updatedCommented, commented.replace('version: v1.2.3 #', 'version: v1.2.4 #'));
+
+  const asset = 'https://github.com/example/one/releases/download/v1.2.3/linux,amd64-v1.2.3.tar.gz';
+  const neighbor = 'https://github.com/example/two/releases/download/v1.2.3/two.tar.gz';
+  const list = `urls: ["${asset}","${neighbor}"]\n`;
+  const [release] = extractPackageFile(list, 'fixture.yaml', urls).deps;
+  const updatedList = await doAutoReplace({
+    ...urls,
+    ...release,
+    manager: 'regex',
+    packageFile: 'fixture.yaml',
+    depIndex: 0,
+    newValue: 'v1.2.4',
+    autoReplaceGlobalMatch: true,
+  }, list, false);
+  assert.deepEqual(YAML.parse(updatedList).urls, [asset.replaceAll('v1.2.3', 'v1.2.4'), neighbor]);
 } finally {
   GlobalConfig.reset();
   await rm(localDir, { recursive: true, force: true });
