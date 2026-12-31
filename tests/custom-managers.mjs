@@ -246,17 +246,22 @@ assert.equal(extractPackageFile(
 // Go commands in workflows and Makefiles must expose separately pinned tools.
 for (const content of [
   'run: go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./...\n',
+  'run: "go run golang.org/x/vuln/cmd/govulncheck@v1.9.0 ./..."\n',
+  "run: 'go install honnef.co/go/tools/cmd/staticcheck@v0.6.1'\n",
   '\tgo install honnef.co/go/tools/cmd/staticcheck@v0.6.1\n',
+  '\t@go install honnef.co/go/tools/cmd/staticcheck@v0.6.1\n',
   'go run example.com/tool@v1.2.3-rc.1 && go install example.org/other@v2.0.0+incompatible\n',
 ]) {
-  const deps = extractPackageFile(content, 'fixture.yaml', goTools)?.deps;
+  const packageFile = content.startsWith('\t') ? 'Makefile' : 'fixture.yaml';
+  const deps = extractPackageFile(content, packageFile, goTools)?.deps;
   const expected = content.includes('govulncheck')
     ? [['golang.org/x/vuln/cmd/govulncheck', 'v1.9.0', 'go']]
     : content.includes('staticcheck')
       ? [['honnef.co/go/tools/cmd/staticcheck', 'v0.6.1', 'go']]
       : [['example.com/tool', 'v1.2.3-rc.1', 'go'], ['example.org/other', 'v2.0.0+incompatible', 'go']];
-  assert.deepEqual(deps?.map(d => [d.depName, d.currentValue, d.datasource]), expected);
+  assert.deepEqual(deps?.map(d => [d.depName, d.currentValue, d.datasource]), expected, content);
 }
 assert.equal(extractPackageFile('go run example.com/tool@latest\n', 'Makefile', goTools), null);
+assert.equal(extractPackageFile('run: cargo run example.com/tool@v1.2.3\n', 'fixture.yaml', goTools), null);
 assert.deepEqual(failures, []);
 console.log('Custom manager extraction tests passed');
