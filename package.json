@@ -13,7 +13,7 @@
   },
   "devDependencies": {
     "glob": "15.0.20",
-    "minimatch": "11.0.31",
+    "minimatch": "11.0.33",
     "renovate": "45.60.6"
   },
   "overrides": {
