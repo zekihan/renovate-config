@@ -30,6 +30,6 @@
       "glob@14": "$glob",
       "minimatch@>=11 <11.0.25": "$minimatch"
     },
-    "tar": "8.2.4"
+    "tar": "8.2.5"
   }
 }
