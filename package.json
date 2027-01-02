@@ -14,7 +14,7 @@
   "devDependencies": {
     "glob": "15.0.21",
     "minimatch": "11.0.33",
-    "renovate": "45.61.1"
+    "renovate": "45.61.2"
   },
   "overrides": {
     "cross-spawn": "^8.0.0",
